@@ -1,79 +1,173 @@
-# 全国高铁班次与城市 OD 矩阵导出系统 (China HSR Timetable & OD Exporter)
+<div align="center">
 
-基于免费开源中国铁路 GTFS 数据（CC BY 4.0）构建的中国铁路计划时刻表清洗与城市间 OD 矩阵一键导出工具，支持 Windows 图形界面（GUI）与命令行（CLI），面向交通地理、城市网络与区域经济研究。
+# 🚄 China HSR Timetable & OD Matrix Exporter
 
----
+**全国高铁计划时刻表清洗与城市间 OD 矩阵一键导出工具**
 
-## 核心特性
+[![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Platform](https://img.shields.io/badge/Platform-Windows-0078D6?logo=windows&logoColor=white)](#installation)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![Data: CC BY 4.0](https://img.shields.io/badge/Data-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
+[![Version](https://img.shields.io/badge/Version-4.1.0-1668DC.svg)](https://github.com/Cuberskyleaf/china-hsr-timetable-exporter/releases)
 
-- **零风控免费数据源**：接入开源中国铁路 GTFS 发布包（`wensimehrp/chinese-railway-gtfs`，CC BY 4.0），支持本地离线归档校验（SHA-256）与定时自动归档。
-- **适配 2026《列车车次编排规定》改号**：
-  - `2026-12-28` 前动车组（`EMU`）口径自动识别 `G/D/C`；
-  - `2026-12-28` 起自动适配重编口径 `G/T/K/D/C`。
-- **全国 340 个城市节点（含省直辖县级行政区单列与香港）**：
-  - 按 2025 行政区划与 12306 服务城市自动映射；
-  - 全国 32 个省直辖县级行政区（海南各省直辖县市、湖北仙桃/潜江/天门/神农架、河南济源、新疆兵团石河子/铁门关等）单列为独立城市节点，避免海南环岛高铁与汉宜/郑渝线出现空间空洞；
-  - 停站未匹配率低于 `0.1%`，未匹配站与异常时序车次均透明单列，绝不强行猜测或混入主表。
-- **4 种查询与导出模式**：
-  1. **城市双向**：城市对 / 省内 / 省对省 / 全国双向 OD；
-  2. **站到站**：单站或多站之间单向统计（保留同城不同站）；
-  3. **站到城市**：指定车站出发至目标城市 / 省份 / 全国；
-  4. **本站时刻表**：指定车站当日全部到达与出发车次。
-- **一站式 Excel 工作簿输出**：单文件包含 `使用说明`、`班次矩阵`、`最短时间_分钟`、`平均时间_分钟`、`车次明细`、`全程停站`、`车站映射`、`隔离记录` 8 张表，并提供全量表间一致性复核脚本 `tools/check_rail_export.py`。
-- **现代桌面 GUI（v4.1.0）**：内置 12306 最长 15 天预售期快捷选日、日期区间批量导出、GTFS 历史版本下拉切换与 Windows 高 DPI 清晰度适配。
+[Features](#-features) •
+[Architecture](#-architecture) •
+[Quick Start](#-quick-start) •
+[CLI Reference](#-cli-reference) •
+[Output Schema](#-output-schema) •
+[Data Attribution](#-data-attribution--disclaimer)
+
+</div>
 
 ---
 
-## 快速开始
+## 📖 Overview
 
-### 方式一：直接下载 Windows 桌面版（推荐）
-前往本仓库 **Releases** 页面下载 `高铁班次导出软件.exe` 双击运行即可（无需配置 Python 环境）。
+**China HSR Timetable & OD Matrix Exporter** is a desktop GUI and CLI toolkit built on top of open-source Chinese Railway GTFS feeds. It cleans raw schedule archives via DuckDB + Pydantic, resolves stations to China's 2025 administrative divisions (including provincial-directly-administered county-level units), and exports research-ready **Origin–Destination (OD) matrices** and **full stop timetables** into a single audited Excel workbook.
 
-### 方式二：从源码运行（Python 3.12+）
+> Designed for transport geography, urban network analysis, spatial accessibility modeling, and regional economics research.
+
+---
+
+## ✨ Features
+
+- **Zero-Scraping Open Data Pipeline**: Consumes verified daily GTFS releases (`wensimehrp/chinese-railway-gtfs`, CC BY 4.0) with SHA-256 integrity verification and offline archive support.
+- **2026 Train Numbering Reform Ready**:
+  - Before `2026-12-28`: EMU scope = `G / D / C`
+  - From `2026-12-28` onward: EMU scope automatically adapts to `G / T / K / D / C`
+- **340 City Nodes Coverage**:
+  - Maps stations using 2025 China administrative codes and 12306 service cities (including Hong Kong SAR).
+  - **Standalone Provincial-Direct County Units (`XX90XX`)**: Preserves all 32 directly administered county-level units (e.g., Hainan island counties, Xiantao / Qianjiang / Tianmen / Shennongjia in Hubei, Jiyuan in Henan, Shihezi / Tiemenguan in Xinjiang) as independent OD nodes, reducing unmatched stop rate to `< 0.1%`.
+- **4 Export Modes**:
+  - `city` — Bidirectional city-to-city / province / nationwide OD matrices
+  - `station` — Station-to-station directional schedules (retains intra-city multi-station pairs)
+  - `station-city` — Station-to-city / province / nationwide directional schedules
+  - `board` — Full-day arrival & departure station timetable board
+- **Modern Desktop GUI (v4.1.0)**:
+  - High-DPI Windows theme, 12306 **15-day presale quick date picker**, multi-day range batch export (`YYYY-MM-DD..YYYY-MM-DD`), and local GTFS archive version switcher.
+- **Built-in Consistency Auditor**: Verifies 100% numeric equality across frequency matrix, shortest duration matrix, average duration matrix, trip details, and full stop sequences (`tools/check_rail_export.py`).
+
+---
+
+## 🏗 Architecture
+
+```mermaid
+flowchart LR
+    A["Public GTFS Release\n(CC BY 4.0)"] -->|SHA-256 & Zip Check| B["Local Archive\n(gtfs_archiver.py)"]
+    B --> C["CRTDS Parser & Validator\n(src/crtds + Pydantic)"]
+    C -->|Valid Services| D["DuckDB Cleaning Layer\n(2026 Numbering + 340-City Map)"]
+    C -->|Time-Backward Trips| E["Quarantine Sheet\n(隔离记录)"]
+    D --> F["Excel Workbook Exporter\n(rail_export.py / station_export.py)"]
+    E --> F
+    F --> G["8-Sheet Audited .xlsx\n(OD Matrices + Full Timetables)"]
+```
+
+---
+
+## 🚀 Quick Start
+
+### Option 1: Standalone Windows Executable (No Python Required)
+
+Download `高铁班次导出软件.exe` from the [Releases](https://github.com/Cuberskyleaf/china-hsr-timetable-exporter/releases) page and double-click to launch.
+
+### Option 2: Run from Source
+
+**Prerequisites**: Python `3.12+` (Windows PowerShell recommended)
 
 ```powershell
-# 1. 创建虚拟环境并安装依赖
+# 1. Clone the repository
+git clone https://github.com/Cuberskyleaf/china-hsr-timetable-exporter.git
+cd china-hsr-timetable-exporter
+
+# 2. Create virtual environment & install dependencies
 python -m venv .venv-crtds
 .\.venv-crtds\Scripts\python -m pip install -e ".[test]"
 
-# 2. 启动图形界面
+# 3. Launch the Desktop GUI
 .\.venv-crtds\Scripts\python -X utf8 tools/rail_gui.py
+```
 
-# 3. 命令行一键导出全国动车组 OD 与时刻表
+---
+
+## 💻 CLI Reference
+
+```powershell
+# Export nationwide EMU OD matrix & timetables (fetches latest GTFS if needed)
 .\.venv-crtds\Scripts\python -X utf8 tools/rail_export.py --date 2026-12-31 --origin 全国 --dest 全国 --kind EMU
 
-# 4. 离线模式（使用本地已归档 GTFS）
-.\.venv-crtds\Scripts\python -X utf8 tools/rail_export.py --offline --date 2026-12-31 --origin 全国 --dest 全国 --kind EMU
+# Offline export using local verified GTFS archives
+.\.venv-crtds\Scripts\python -X utf8 tools/rail_export.py --offline --date 2026-12-31 --origin 广东省 --dest 广东省 --kind EMU
 
-# 5. 复核导出 Excel 的表间一致性
+# Pin a specific historical GTFS release tag
+.\.venv-crtds\Scripts\python -X utf8 tools/rail_export.py --date 2026-12-25 --tag gtfs-20261225-083118 --origin 北京 --dest 上海 --kind G
+
+# Station timetable board (all train types)
+.\.venv-crtds\Scripts\python -X utf8 tools/rail_export.py --offline --mode board --date 2026-12-31 --origin 广州南 --kind ALL
+
+# Audit exported Excel workbook consistency
 .\.venv-crtds\Scripts\python -X utf8 tools/check_rail_export.py "2026-12-31_全国_全国_EMU_gtfs-20261226-081537.xlsx"
 ```
 
-### 重新打包 Windows EXE
+| Argument | Values / Example | Description |
+|---|---|---|
+| `--date` | `2026-12-31` | Target service date (`YYYY-MM-DD`, origin date for `city` mode) |
+| `--mode` | `city` \| `station` \| `station-city` \| `board` | Export mode (default: `city`) |
+| `--origin` | `全国` \| `广东省` \| `广州、深圳` \| `广州南` | Origin scope (cities, provinces, stations, or telecodes separated by `、`) |
+| `--dest` | `全国` \| `北京市` \| `深圳北` | Destination scope (ignored in `board` mode) |
+| `--kind` | `EMU` \| `G` \| `ALL` | Train prefix filter (default: `ALL` for `board`, `EMU` otherwise) |
+| `--offline` | *(flag)* | Disable network access and use local verified archives only |
+| `--tag` | `gtfs-20261226-081537` | Pin an exact GTFS release tag |
+
+<details>
+<summary><b>Build Windows EXE & Run Unit Tests</b></summary>
+
 ```powershell
+# Rebuild standalone Windows GUI executable -> dist\高铁班次导出软件.exe
 cmd /c "scripts\build_gtfs_app.bat"
+
+# Run integrity unit tests
+python -X utf8 -m unittest discover -s tests -v
+```
+
+</details>
+
+---
+
+## 📊 Output Schema
+
+Each export produces a self-contained Excel workbook under `导出/GTFS/` with **8 sheets**:
+
+| Sheet | Description |
+|---|---|
+| `使用说明` | Metadata, date/version provenance, SHA-256 hash, scope counts, and quality boundaries |
+| `班次矩阵` | Directed city-by-city frequency matrix (rows = origin, columns = destination) |
+| `最短时间_分钟` | Directed minimum travel time matrix (minutes) |
+| `平均时间_分钟` | Directed equal-weighted average travel time matrix (minutes) |
+| `车次明细` | Deduplicated OD trip records with departure/arrival stations, timestamps, and adcodes |
+| `全程停站` | Full stop-by-stop timetable for all matched trains (including overnight dates) |
+| `车站映射` | Complete station-to-city mapping table with administrative codes and evidence tags |
+| `隔离记录` | Source trips quarantined due to upstream timetable anomalies (e.g., backward timestamps) |
+
+---
+
+## 📂 Project Structure
+
+```text
+├── src/crtds/               # Core GTFS parser, Pydantic models, DuckDB cleaning & validation
+├── tools/                   # Exporter CLI, Desktop GUI, GTFS archiver, mapping & auditor
+│   └── bundled_assets/      # Embedded 2025 admin divisions, station index & CC BY 4.0 license
+├── railspider/              # Legacy low-frequency 12306 module (kept isolated for verification)
+├── configs/                 # CRTDS YAML/JSON configurations
+├── scripts/                 # Windows launcher & PyInstaller build scripts
+├── tests/                   # Unit & data integrity regression tests
+└── docs/                    # Architecture, data schema, quality & round-by-round notes
 ```
 
 ---
 
-## 目录结构
+## 📜 Data Attribution & Disclaimer
 
-| 目录 / 文件 | 说明 |
-|---|---|
-| `src/crtds/` | CRTDS 核心数据模型、GTFS 解析、校验与 DuckDB 清洗层 |
-| `tools/` | GTFS 导出、归档、车站映射、GUI 与复核工具（`rail_gui.py`、`rail_export.py`、`gtfs_mapping.py`、`gtfs_archiver.py`、`check_rail_export.py`） |
-| `tools/bundled_assets/` | 内嵌基础映射资产（2025 行政区划、12306 站表、CC BY 4.0 协议） |
-| `railspider/` | 旧版低频 12306 定点查询模块（保留独立，仅限低频合规学术核查） |
-| `configs/` | CRTDS 数据源与清洗规则配置 |
-| `scripts/` | Windows 一键启动与 PyInstaller 打包脚本 |
-| `tests/` | 单元测试与数据完整性回归测试 |
-| `docs/` | 架构设计、各轮次开发与数据质量审计文档 |
-
----
-
-## 数据边界与许可声明
-
-- **代码许可**：本项目源码采用 [MIT License](LICENSE) 开源。
-- **上游数据署名**：GTFS 时刻表数据源自 [wensimehrp/chinese-railway-gtfs](https://github.com/wensimehrp/chinese-railway-gtfs/releases)（wensimehrp 与贡献者），遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 协议。
-- **语义说明**：GTFS 数据为**日历计划时刻表**，不代表实时实际开行或可售余票；研究使用时请以导出工作簿内「使用说明」「车站映射」「隔离记录」页的质检信息为准。
-- **合规声明**：项目仅用于交通地理、城市网络与公共数据方法学研究，严禁用于高频并发抓取或任何规避访问限制的用途。
+- **Software License**: Released under the [MIT License](LICENSE).
+- **Upstream Data Attribution**: Railway schedule archives are sourced from [wensimehrp/chinese-railway-gtfs](https://github.com/wensimehrp/chinese-railway-gtfs/releases) (wensimehrp & contributors) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Data Semantics**: GTFS represents **scheduled calendar timetables**, not real-time operations or ticket availability. Quarantined anomalies and unmatched stations are preserved transparently rather than silently fabricated.
+- **Academic Use**: This toolkit is intended strictly for transport geography, urban studies, and open-data methodology research.
