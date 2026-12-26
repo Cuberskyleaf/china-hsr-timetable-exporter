@@ -122,18 +122,23 @@ def run(args,day,tag,digest,data,options,src,root,scope_codes):
             for j,name in enumerate(['班次矩阵','最短时间_分钟','平均时间_分钟'],2):
                 cols=sorted(right,key=destnames.get)
                 s=sheet(name,['出发站 ＼ 到达']+[destnames[k] for k in cols])
-                pos={k:i+1 for i,k in enumerate(cols)}
-                by={}
-                for r in edges:by.setdefault(r[0],[]).append((pos[r[1]],r[j]))
-                for i,u in enumerate(sorted(left,key=names.get),1):
-                    s.write(i,0,names[u])
-                    for col,val in sorted(by.get(u,[])):s.write(i,col,val,avg if j==4 else None)
+                if j==2:
+                    vals={(r[0],r[1]):r[j] for r in edges}
+                    for i,u in enumerate(sorted(left,key=names.get),1):
+                        s.write_row(i,0,[names[u]]+[vals.get((u,k),0) for k in cols])
+                else:
+                    pos={k:i+1 for i,k in enumerate(cols)}
+                    by={}
+                    for r in edges:by.setdefault(r[0],[]).append((pos[r[1]],r[j]))
+                    for i,u in enumerate(sorted(left,key=names.get),1):
+                        s.write(i,0,names[u])
+                        for col,val in sorted(by.get(u,[])):s.write(i,col,val,avg if j==4 else None)
             n=table('车次明细','出发站 站码 到达站 到达站码 到达城市 车次 内部车次 始发日期 出发时间 到达时间 历时分钟 目标代码',"""select fs,fc,ts,tc,city_name,display_code,train_no,service_date::varchar,strftime(dep,'%Y-%m-%d %H:%M'),strftime(arr,'%Y-%m-%d %H:%M'),mins,split_part(dest,':',-1) from detail order by fc,dep,train_no,arr""")
             if n!=total:raise ValueError('明细与矩阵合计不一致')
             table('全程停站',hdr,'select '+stopcols+' from calls join chosen using(service_id) order by train_no,service_date,seq')
             table('车站映射','站名 站码 候选城市 城市代码 状态 匹配依据',"select station_name,split_part(station_id,':',3),city_name,city,status,reason from mapping order by station_name")
             s=sheet('使用说明',['统计项','说明']);s.set_column(1,1,110)
-            for i,row in enumerate([('研究范围',title+' '+args.origin+('' if board else ' → '+args.dest)),('日期',str(day)+' 本站自然日，按北京时间。矩阵只统计当日从本站发出的方向。'),('车型',args.kind+'，ALL 为全部字头，EMU 按始发日改号规则，G 仅 G 字头'),('计划服务',d.sql('select count(*) from chosen').fetchone()[0]),('本站停站记录',count),('有向班次合计',total),('时刻表','含当日到达或出发。终到不计发出。站到站和站到城市仅列命中目标的服务。'),('去重','同一始发日、内部车次、出发站和目标只计一次，取最短区间。空白表示无纳入记录。'),('映射','候选行政归属。站到城市排除同城与缺映射，站到站保留同城不同站。省份按候选归属筛选。'),('隔离服务',len(errors)),('缺日历的可能始发日',','.join(missing) or '无'),('版本',tag+' 计划日历，非实绩或售票证明'),('SHA256',digest),('来源','wensimehrp 与贡献者，CC BY 4.0，CRTDS 加工 https://github.com/wensimehrp/chinese-railway-gtfs/releases')],1):s.write_row(i,0,row)
+            for i,row in enumerate([('研究范围',title+' '+args.origin+('' if board else ' → '+args.dest)),('日期',str(day)+' 本站自然日，按北京时间。矩阵只统计当日从本站发出的方向。'),('车型',args.kind+'，ALL 为全部字头，EMU 按始发日改号规则，G 仅 G 字头'),('计划服务',d.sql('select count(*) from chosen').fetchone()[0]),('本站停站记录',count),('有向班次合计',total),('时刻表','含当日到达或出发。终到不计发出。站到站和站到城市仅列命中目标的服务。'),('去重','同一始发日、内部车次、出发站和目标只计一次，取最短区间。班次矩阵无记录填 0，时间矩阵无记录留空。'),('映射','候选行政归属。站到城市排除同城与缺映射，站到站保留同城不同站。省份按候选归属筛选。'),('隔离服务',len(errors)),('缺日历的可能始发日',','.join(missing) or '无'),('版本',tag+' 计划日历，非实绩或售票证明'),('SHA256',digest),('来源','wensimehrp 与贡献者，CC BY 4.0，CRTDS 加工 https://github.com/wensimehrp/chinese-railway-gtfs/releases')],1):s.write_row(i,0,row)
             s=sheet('隔离记录',['始发日期','内部车次','原因']);s.set_column(2,2,90)
             for i,row in enumerate(errors,1):s.write_row(i,0,row)
         with zipfile.ZipFile(tmp) as z:

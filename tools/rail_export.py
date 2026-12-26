@@ -118,12 +118,13 @@ def export(args):
                 for j,w in enumerate(widths):s.set_column(j,j,w)
                 return s
             info=sheet('使用说明',['全国铁路计划服务 · 研究样本','统计口径及质量'],[29,106])
-            for i,row in enumerate([('始发日期',str(day)),('发布版本',tag),('范围',args.origin+' ↔ '+args.dest+'，双向'),('列车字头',' / '.join(kinds)),('全包目标日服务 / 隔离',f'{n} / {len(issues)}'),('范围内唯一服务',active_n),('有向城市对',len(edges)),('班次矩阵合计',total),('行列及空白','行出发，列到达。空白含无观测、同城、未纳入范围。不能解释为无车。'),('班次与时长','每方向每运行实体一次。多站取最短区间，平均值按服务等权，单位分钟。'),('停站表','仅列命中范围的列车，保留全程及跨日日期。按内部车次关联。'),('行政映射','2025区划与铁路服务城市候选（省直辖县级行政区单列保留），未核验目标日行政归属。未匹配站保留在站表。'),('全包未匹配站',sum(not x['city'] for x in mapping)),('数据限制','GTFS 日历计划服务。发布版本与始发日可不同。未核验实际开行、可售性或全国完整率。'),('版本差异','同日发布' if tag[5:13]==day.strftime('%Y%m%d') else '非同日发布，按所选始发日的日历筛选，可能存在预览或历史覆盖缺失'),('来源','wensimehrp 与贡献者，CC BY 4.0，CRTDS 清洗聚合，https://creativecommons.org/licenses/by/4.0/'),('发布地址','https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/'+tag),('SHA256',digest)],1):info.write_row(i,0,row)
+            for i,row in enumerate([('始发日期',str(day)),('发布版本',tag),('范围',args.origin+' ↔ '+args.dest+'，双向'),('列车字头',' / '.join(kinds)),('全包目标日服务 / 隔离',f'{n} / {len(issues)}'),('范围内唯一服务',active_n),('有向城市对',len(edges)),('班次矩阵合计',total),('行列及空白','行出发，列到达。班次矩阵无直达班次（含同城）填 0；最短/平均时间矩阵无班次留空。'),('班次与时长','每方向每运行实体一次。多站取最短区间，平均值按服务等权，单位分钟。'),('停站表','仅列命中范围的列车，保留全程及跨日日期。按内部车次关联。'),('行政映射','2025区划与铁路服务城市候选（省直辖县级行政区单列保留），未核验目标日行政归属。未匹配站保留在站表。'),('全包未匹配站',sum(not x['city'] for x in mapping)),('数据限制','GTFS 日历计划服务。发布版本与始发日可不同。未核验实际开行、可售性或全国完整率。'),('版本差异','同日发布' if tag[5:13]==day.strftime('%Y%m%d') else '非同日发布，按所选始发日的日历筛选，可能存在预览或历史覆盖缺失'),('来源','wensimehrp 与贡献者，CC BY 4.0，CRTDS 清洗聚合，https://creativecommons.org/licenses/by/4.0/'),('发布地址','https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/'+tag),('SHA256',digest)],1):info.write_row(i,0,row)
             names=[cities[c] for c in codes]
             for j,title in enumerate(['班次矩阵','最短时间_分钟','平均时间_分钟'],2):
                 s=sheet(title,['出发 ＼ 到达']+names,[25]);s.set_column(1,len(codes),18,num if j==4 else None)
                 values={(r[0],r[1]):r[j] for r in edges}
-                for i,u in enumerate(codes,1):s.write_row(i,0,[cities[u]]+[values.get((u,v)) for v in codes])
+                default=0 if j==2 else None
+                for i,u in enumerate(codes,1):s.write_row(i,0,[cities[u]]+[values.get((u,v),default) for v in codes])
             def table(title,headers,widths,sql):
                 s=sheet(title,headers.split(),widths);cur=d.execute(sql);i=0
                 while batch:=cur.fetchmany(4000):
