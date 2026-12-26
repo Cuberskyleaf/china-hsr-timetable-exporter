@@ -70,6 +70,10 @@ flowchart LR
 
 Download `高铁班次导出软件.exe` from the [Releases](https://github.com/Cuberskyleaf/china-hsr-timetable-exporter/releases) page and double-click to launch.
 
+> **First-time launch tips**:
+> - If Windows SmartScreen displays *"Windows protected your PC"* (unsigned open-source binary), click **More info → Run anyway**.
+> - On first run with no local archive, the app automatically enables online fetching so clicking **Start Export** downloads the latest GTFS package directly (requires access to GitHub Releases).
+
 ### Option 2: Run from Source
 
 **Prerequisites**: Python `3.12+` (Windows PowerShell recommended)

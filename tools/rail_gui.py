@@ -16,7 +16,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 APP_TITLE = "全国高铁班次查询与导出软件"
-APP_VERSION = "4.1.0 (GTFS + 340城含省直辖单列)"
+APP_VERSION = "4.1.1 (GTFS + 340城含省直辖单列)"
 PRESALE_DAYS = 15  # 12306 现行最长预售期：15天（含当天）
 
 # Ensure tools/ and src/ are importable in both dev and frozen modes
@@ -715,10 +715,16 @@ class RailExportApp(tk.Tk):
             self.tag_cb.current(0)
 
         export_dir = rail_export.ROOT / "导出" / "GTFS"
-        latest = tags[0] if tags else "无"
-        self.status_var.set(
-            f"本地已校验 GTFS 归档: {len(archives)} 个（最新: {latest}）  |  导出目录: {export_dir}"
-        )
+        if not archives:
+            self.online_var.set(True)
+            self.status_var.set(
+                f"本地暂无 GTFS 归档（已自动开启联网下载，点“开始导出”即可自动获取）  |  导出目录: {export_dir}"
+            )
+        else:
+            latest = tags[0]
+            self.status_var.set(
+                f"本地已校验 GTFS 归档: {len(archives)} 个（最新: {latest}）  |  导出目录: {export_dir}"
+            )
 
     def _set_busy(self, busy: bool, status_msg: str = "") -> None:
         self.busy = busy
@@ -758,6 +764,10 @@ class RailExportApp(tk.Tk):
         dest = self.dest_var.get().strip() if mode != "board" else "全国"
         kind = self.kind_cb.get().split()[0]
         offline = not self.online_var.get()
+        if offline and not gtfs_archiver.collect_local_archives():
+            offline = False
+            self.online_var.set(True)
+            self._append_log("[提示] 本地暂无 GTFS 归档，已自动切换为联网获取最新数据。\n")
         chosen_tag = self.tag_cb.get()
         tag = None if chosen_tag == "自动匹配最近版本" else chosen_tag
 
