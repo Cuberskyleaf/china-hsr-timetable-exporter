@@ -1,0 +1,21 @@
+workspace: ../crtds_workspace/round3_real
+sources:
+  gtfs:
+    source_id: chinese_railway_gtfs
+    source_version: gtfs-20261012-065400
+    source_type: local
+    usage_basis: 'CC BY 4.0; wensimehrp/chinese-railway-gtfs release; offline licensed files, not permission to scrape 12306'
+    allow_archive: true
+gtfs:
+  service_date: '2026-10-12'
+  acquired_at: '2026-10-23T19:30:00+08:00' # legacy request value; importer records actual raw-archive time instead
+  snapshot_published_at: '2026-10-12T06:55:51Z'
+  license_url: https://creativecommons.org/licenses/by/4.0/
+  attribution: 'wensimehrp and chinese-railway-gtfs contributors; gtfs-20261012-065400; normalized by CRTDS; original data CC BY 4.0'
+  source_url: https://github.com/wensimehrp/chinese-railway-gtfs/releases/tag/gtfs-20261012-065400
+analysis:
+  service_date: '2026-10-12'
+  source_id: chinese_railway_gtfs
+  source_version: gtfs-20261012-065400
+  mapping_version: official-doc-subset-2026
+  evidence: POTENTIAL

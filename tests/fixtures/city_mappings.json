@@ -1,0 +1,7 @@
+[
+  {"station_id":"S1","mapping_version":"synthetic-2026","city_adcode":"110000","city_name":"北京","mapping_source":"synthetic test mapping, not administrative evidence","mapping_confidence":1,"valid_from":"2026-01-01","valid_to":"2026-12-31"},
+  {"station_id":"S2","mapping_version":"synthetic-2026","city_adcode":"120000","city_name":"天津","mapping_source":"synthetic test mapping, not administrative evidence","mapping_confidence":1,"valid_from":"2026-01-01","valid_to":"2026-12-31"},
+  {"station_id":"S3","mapping_version":"synthetic-2026","city_adcode":"370100","city_name":"济南","mapping_source":"synthetic test mapping, not administrative evidence","mapping_confidence":1,"valid_from":"2026-01-01","valid_to":"2026-12-31"},
+  {"station_id":"S4","mapping_version":"synthetic-2026","city_adcode":"320100","city_name":"南京","mapping_source":"synthetic test mapping, not administrative evidence","mapping_confidence":1,"valid_from":"2026-01-01","valid_to":"2026-12-31"},
+  {"station_id":"S5","mapping_version":"synthetic-2026","city_adcode":"310000","city_name":"上海","mapping_source":"synthetic test mapping, not administrative evidence","mapping_confidence":1,"valid_from":"2026-01-01","valid_to":"2026-12-31"}
+]

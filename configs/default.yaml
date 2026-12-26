@@ -1,0 +1,8 @@
+workspace: ../crtds_workspace
+sources:
+  local:
+    source_id: synthetic_fixture
+    source_version: v1
+    source_type: local
+    usage_basis: Project-authored synthetic software test fixture only
+    allow_archive: true

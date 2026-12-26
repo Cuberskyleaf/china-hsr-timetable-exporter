@@ -1,0 +1,11 @@
+workspace: ../crtds_workspace/round5
+sources:
+  gtfs:
+    source_id: chinese_railway_gtfs
+    source_version: gtfs-20261012-065400
+    usage_basis: 'CC BY 4.0; archived third-party GTFS only'
+    allow_archive: true
+analysis:
+  service_date: '2026-10-12'
+  source_id: chinese_railway_gtfs
+  source_version: gtfs-20261012-065400

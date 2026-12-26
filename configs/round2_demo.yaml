@@ -1,0 +1,14 @@
+workspace: ../crtds_workspace/round2_verified
+sources:
+  local:
+    source_id: synthetic_fixture
+    source_version: v2
+    source_type: local
+    usage_basis: Project-authored synthetic timetable; not real railway operation
+    allow_archive: true
+analysis:
+  service_date: '2026-10-23'
+  source_id: synthetic_fixture
+  source_version: v2
+  mapping_version: synthetic-2026
+  evidence: POTENTIAL

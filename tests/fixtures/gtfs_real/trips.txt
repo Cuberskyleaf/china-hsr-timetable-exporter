@@ -1,0 +1,3 @@
+route_id,service_id,trip_id,trip_short_name,trip_headsign,shape_id
+G1,S2,24000000G10L,G1,上海虹桥,shape-428
+D1,S2,24000000D131,D1,长沙,

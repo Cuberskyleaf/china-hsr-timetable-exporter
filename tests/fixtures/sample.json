@@ -1,0 +1,19 @@
+{
+  "stations": [
+    {"station_id":"fixture:2026:BJP","station_name":"北京测试站","station_code":"BJP","city_name":"北京","city_adcode":"110000","province":"北京","mapping_source":"synthetic fixture","mapping_version":"fixture-2026","mapping_confidence":1},
+    {"station_id":"fixture:2026:WHN","station_name":"武汉测试站","station_code":"WHN","city_name":"武汉","city_adcode":"420100","province":"湖北","mapping_source":"synthetic fixture","mapping_version":"fixture-2026","mapping_confidence":1},
+    {"station_id":"fixture:2026:GZQ","station_name":"广州测试站","station_code":"GZQ"}
+  ],
+  "train_services": [
+    {"service_id":"synthetic_fixture:v1:demo001:2026-10-23","train_no":"demo001","display_code":"K123/K126","train_type":"K","origin_station":"fixture:2026:BJP","destination_station":"fixture:2026:GZQ","service_date":"2026-10-23","collected_at":"2026-10-22T12:00:00+08:00","source_id":"synthetic_fixture","source_version":"v1"}
+  ],
+  "train_stops": [
+    {"service_id":"synthetic_fixture:v1:demo001:2026-10-23","stop_sequence":"01","station_id":"fixture:2026:BJP","departure_datetime":"2026-10-23T23:30:00+08:00","departure_day_offset":0,"source_id":"synthetic_fixture"},
+    {"service_id":"synthetic_fixture:v1:demo001:2026-10-23","stop_sequence":"02","station_id":"fixture:2026:WHN","arrival_datetime":"2026-10-24T06:00:00+08:00","departure_datetime":"2026-10-24T06:10:00+08:00","arrival_day_offset":1,"departure_day_offset":1,"source_id":"synthetic_fixture"},
+    {"service_id":"synthetic_fixture:v1:demo001:2026-10-23","stop_sequence":"03","station_id":"fixture:2026:GZQ","arrival_datetime":"2026-10-24T12:00:00+08:00","arrival_day_offset":1,"source_id":"synthetic_fixture"}
+  ],
+  "ticket_prices": [
+    {"price_id":"fixture:fare001","service_id":"synthetic_fixture:v1:demo001:2026-10-23","travel_date":"2026-10-24","origin_station_id":"fixture:2026:WHN","destination_station_id":"fixture:2026:GZQ","seat_class":"HARD_SEAT","fare_type":"EXECUTED","price":"105.50","collected_at":"2026-10-22T12:00:00+08:00","source_id":"synthetic_fixture"},
+    {"price_id":"fixture:fare002","service_id":"synthetic_fixture:v1:demo001:2026-10-23","travel_date":"2026-10-24","origin_station_id":"fixture:2026:WHN","destination_station_id":"fixture:2026:GZQ","seat_class":"SOFT_SLEEPER","fare_type":"PUBLISHED","price":null,"collected_at":"2026-10-22T12:00:00+08:00","source_id":"synthetic_fixture"}
+  ]
+}

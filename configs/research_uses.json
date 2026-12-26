@@ -1,0 +1,13 @@
+{
+  "rule_version": "research-use-v1",
+  "source_id": "chinese_railway_gtfs",
+  "source_version": "gtfs-20261012-065400",
+  "planned_origin_date": "2026-10-12",
+  "network_semantics": "PUBLISHED_SNAPSHOT_PLANNED_SERVICE_NETWORK",
+  "candidate_version": "round5-evidence-audit-v1",
+  "uses": {
+    "STRICT_ADMIN_NETWORK": {"mapping_policy": "EXISTING_STRICT", "label": "严格行政核验子网", "admissible_for": "只有行政与历史证据完整才纳入；时刻真实性单独判断"},
+    "OFFICIAL_SERVICE_CITY_NETWORK": {"mapping_policy": "OFFICIAL_OBSERVED_SERVICE_CITY", "label": "官方服务城市关系与发布计划快照的交叉网络", "admissible_for": "服务城市关系探索；不得作为目标日行政空间统计"},
+    "EXPLORATORY_SCHEDULE_NETWORK": {"mapping_policy": "CANDIDATE", "label": "发布快照中的候选计划服务网络", "admissible_for": "样本内探索性网络描述与方法敏感性分析"}
+  }
+}

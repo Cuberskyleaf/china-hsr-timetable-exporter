@@ -1,0 +1,16 @@
+# One row per train stop. Clock fields require explicit day offsets.
+columns:
+  train_no: runtime_id
+  display_code: train_code
+  train_type: train_type
+  service_date: service_date
+  station_id: station_id
+  station_name: station_name
+  station_code: station_code
+  stop_sequence: sequence
+  arrival_time: arrival
+  departure_time: departure
+  arrival_day_offset: arrival_day
+  departure_day_offset: departure_day
+defaults:
+  collected_at: '2026-10-22T12:00:00+08:00'

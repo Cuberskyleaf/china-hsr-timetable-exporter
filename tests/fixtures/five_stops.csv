@@ -1,0 +1,6 @@
+runtime_id,train_code,train_type,service_date,station_id,station_name,station_code,sequence,arrival,departure,arrival_day,departure_day
+synthetic001,G100,G,2026-10-23,S1,北京南,VNP,01,,23:00,,0
+synthetic001,G100,G,2026-10-23,S2,天津南,TIP,02,23:30,23:35,0,0
+synthetic001,G100,G,2026-10-23,S3,济南西,JGK,03,00:30,00:35,1,1
+synthetic001,G100,G,2026-10-23,S4,南京南,NKH,04,02:00,02:05,1,1
+synthetic001,G100,G,2026-10-23,S5,上海虹桥,AOH,05,03:00,,1,

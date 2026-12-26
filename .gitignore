@@ -1,0 +1,26 @@
+# Python & build caches
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.egg-info/
+.pytest_cache/
+.venv-crtds/
+.venv/
+venv/
+build/
+dist/
+*.spec
+*.log
+
+# Local workspaces, backups & runtime data
+crtds_workspace/
+backups/
+reports/
+导出/
+*.db
+*.db-shm
+*.db-wal
+*.bak
+*.xlsx
+*.part

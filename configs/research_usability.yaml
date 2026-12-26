@@ -1,0 +1,7 @@
+workspace: ../crtds_workspace/research_usability
+sources:
+  gtfs:
+    source_id: chinese_railway_gtfs
+    source_version: gtfs-20261012-065400
+    usage_basis: 'CC BY 4.0 publisher archived files; not authorization for online railway collection'
+    allow_archive: true
