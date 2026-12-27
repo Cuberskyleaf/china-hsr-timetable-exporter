@@ -31,10 +31,12 @@ for _p in (str(ROOT / "tools"), str(ROOT / "src")):
         sys.path.insert(0, _p)
 
 import gtfs_archiver
+import rail_export
 from gtfs_mapping import _asset, build_tables, station_mapping
 from crtds.config import load_config
 from crtds.gtfs import calendar_services, parse_gtfs, tables
 
+ROOT = gtfs_archiver.ROOT
 CN = dt.timezone(dt.timedelta(hours=8))
 DEFAULT_DB = ROOT / "data" / "hsr_database.duckdb"
 DEFAULT_COORD_CSV = Path(r"D:\Source\China-rail-way-stations-data\raw\cnstation.csv")
@@ -377,6 +379,114 @@ def _ingest_one_day(
         raise
 
     return f"ingested (services={svc_arrow.num_rows}, stops={stop_arrow.num_rows}, od_rows={od_arrow.num_rows}, quarantined={len(quar_rows)})"
+
+
+def ingest_dates(
+    dates: list[str],
+    db_path: Path | None = None,
+    tag: str | None = None,
+    offline: bool = True,
+    force: bool = False,
+) -> tuple[Path, list[tuple[str, str]]]:
+    """Ingest specific YYYY-MM-DD dates into DuckDB (callable from GUI or scripts)."""
+    target_db = Path(db_path) if db_path else (gtfs_archiver.ROOT / "data" / "hsr_database.duckdb")
+    target_db.parent.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect(str(target_db))
+    con.execute("SET timezone='Asia/Shanghai'")
+    con.execute(SCHEMA_SQL)
+
+    admin = dict(
+        s.split(maxsplit=1)
+        for s in _asset(ROOT, "tools/bundled_assets/admin2025.txt").read_text(encoding="utf8").splitlines()
+        if s.strip()
+    )
+    _refresh_dim_cities(con, admin)
+    coords = _load_station_coords(DEFAULT_COORD_CSV)
+    cfg = load_config(_asset(ROOT, "configs/round3_real.yaml"))
+
+    results: list[tuple[str, str]] = []
+    try:
+        for d_str in dates:
+            day = dt.date.fromisoformat(d_str)
+            chosen_tag, zpath, *_ = rail_export.choose(day, offline=offline, tag=tag)
+            st = _ingest_one_day(con, day, chosen_tag, zpath, cfg, coords, force=force)
+            print(f"[数据库] {day} ({chosen_tag}): {st}", flush=True)
+            results.append((d_str, st))
+    finally:
+        con.close()
+    return target_db, results
+
+
+def sync_all_archives(
+    db_path: Path | None = None,
+    fill_gaps: bool = False,
+    force: bool = False,
+) -> tuple[Path, int, int]:
+    """Incrementally sync all local verified GTFS archives into DuckDB."""
+    target_db = Path(db_path) if db_path else (gtfs_archiver.ROOT / "data" / "hsr_database.duckdb")
+    target_db.parent.mkdir(parents=True, exist_ok=True)
+    con = duckdb.connect(str(target_db))
+    con.execute("SET timezone='Asia/Shanghai'")
+    con.execute(SCHEMA_SQL)
+
+    admin = dict(
+        s.split(maxsplit=1)
+        for s in _asset(ROOT, "tools/bundled_assets/admin2025.txt").read_text(encoding="utf8").splitlines()
+        if s.strip()
+    )
+    _refresh_dim_cities(con, admin)
+    coords = _load_station_coords(DEFAULT_COORD_CSV)
+    cfg = load_config(_asset(ROOT, "configs/round3_real.yaml"))
+
+    archives = gtfs_archiver.collect_local_archives()
+    by_day: dict[dt.date, tuple[str, Path]] = {}
+    for tag, zpath in sorted(archives):
+        by_day[dt.date.fromisoformat(tag[5:13])] = (tag, zpath)
+
+    jobs: list[tuple[dt.date, str, Path]] = [(d, t, p) for d, (t, p) in sorted(by_day.items())]
+    scheduled_days = set(by_day.keys())
+    if fill_gaps and archives:
+        cover_map: dict[dt.date, list[tuple[dt.date, str, Path]]] = {}
+        for tag, zpath in sorted(archives):
+            rel_day = dt.date.fromisoformat(tag[5:13])
+            try:
+                with zipfile.ZipFile(zpath) as zf:
+                    if "calendar_dates.txt" not in zf.namelist():
+                        continue
+                    raw_cal = zf.read("calendar_dates.txt").decode("utf-8-sig", errors="replace")
+                seen_days = {
+                    line.split(",")[1].strip()
+                    for line in raw_cal.splitlines()[1:]
+                    if len(line.split(",")) >= 3 and line.split(",")[2].strip() == "1"
+                }
+                for ds in seen_days:
+                    if len(ds) == 8 and ds.isdigit():
+                        d_obj = dt.date.fromisoformat(f"{ds[:4]}-{ds[4:6]}-{ds[6:8]}")
+                        cover_map.setdefault(d_obj, []).append((rel_day, tag, zpath))
+            except Exception:
+                continue
+        for d_obj, candidates in sorted(cover_map.items()):
+            if d_obj in scheduled_days:
+                continue
+            candidates.sort(key=lambda c: (abs((c[0] - d_obj).days), c[0] > d_obj, c[1]))
+            jobs.append((d_obj, candidates[0][1], candidates[0][2]))
+            scheduled_days.add(d_obj)
+        jobs.sort(key=lambda x: x[0])
+
+    ingested_n, skipped_n = 0, 0
+    try:
+        print(f"[数据库] 目标: {target_db} | 待检查日期: {len(jobs)} 天", flush=True)
+        for idx, (day, tag, zpath) in enumerate(jobs, 1):
+            st = _ingest_one_day(con, day, tag, zpath, cfg, coords, force=force)
+            if st == "skipped":
+                skipped_n += 1
+            elif st.startswith("ingested"):
+                ingested_n += 1
+                print(f"  [{idx}/{len(jobs)}] {day} ({tag}): {st}", flush=True)
+    finally:
+        con.close()
+    print(f"[数据库] 同步完成：新增/更新 {ingested_n} 天，跳过已存在 {skipped_n} 天。", flush=True)
+    return target_db, ingested_n, skipped_n
 
 
 def main() -> int:

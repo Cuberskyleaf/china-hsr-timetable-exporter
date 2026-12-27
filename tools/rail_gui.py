@@ -16,7 +16,7 @@ from pathlib import Path
 from tkinter import messagebox, ttk
 
 APP_TITLE = "全国高铁班次查询与导出软件"
-APP_VERSION = "4.1.1 (GTFS + 340城含省直辖单列)"
+APP_VERSION = "4.2.0 (GTFS + 340城 + DuckDB)"
 PRESALE_DAYS = 15  # 12306 现行最长预售期：15天（含当天）
 
 # Ensure tools/ and src/ are importable in both dev and frozen modes
@@ -26,6 +26,7 @@ if not getattr(sys, "frozen", False):
         if _p not in sys.path:
             sys.path.insert(0, _p)
 
+import build_hsr_db
 import gtfs_archiver
 import rail_export
 
@@ -468,18 +469,33 @@ class RailExportApp(tk.Tk):
                 pady=3,
             ).pack(side=tk.LEFT, padx=3)
 
-        # Row 5: 联网选项
+        # Row 5: 联网与数据库同步选项
+        opt_row = tk.Frame(param_body, bg=PALETTE["card"])
+        opt_row.grid(row=5, column=0, columnspan=4, sticky=tk.W, pady=(4, 0))
+
         self.online_var = tk.BooleanVar(value=False)
         tk.Checkbutton(
-            param_body,
-            text="允许联网检查并下载最新免费 GTFS（默认离线读取本地已校验归档，速度更快）",
+            opt_row,
+            text="允许联网检查并下载最新免费 GTFS（默认离线读取本地归档）",
             variable=self.online_var,
             bg=PALETTE["card"],
             activebackground=PALETTE["card"],
             fg=PALETTE["text"],
             font=("Microsoft YaHei UI", 9),
             cursor="hand2",
-        ).grid(row=5, column=0, columnspan=4, sticky=tk.W, pady=(4, 0))
+        ).pack(side=tk.LEFT, padx=(0, 16))
+
+        self.sync_db_var = tk.BooleanVar(value=True)
+        tk.Checkbutton(
+            opt_row,
+            text="导出同时同步写入本地 DuckDB 数据库（自动增量去重）",
+            variable=self.sync_db_var,
+            bg=PALETTE["card"],
+            activebackground=PALETTE["card"],
+            fg=PALETTE["title"],
+            font=("Microsoft YaHei UI", 9, "bold"),
+            cursor="hand2",
+        ).pack(side=tk.LEFT)
 
         # 操作按钮条
         act = tk.Frame(main, bg=PALETTE["bg"])
@@ -510,6 +526,19 @@ class RailExportApp(tk.Tk):
             pady=7,
         )
         self.btn_archive.pack(side=tk.LEFT, padx=(0, 10))
+
+        self.btn_sync_db = FlatButton(
+            act,
+            text="🗄 同步本地数据库",
+            command=self._start_sync_db,
+            bg="#334155",
+            hover_bg="#1E293B",
+            fg="#FFFFFF",
+            font=("Microsoft YaHei UI", 9),
+            padx=12,
+            pady=7,
+        )
+        self.btn_sync_db.pack(side=tk.LEFT, padx=(0, 10))
 
         self.btn_open_last = FlatButton(
             act,
@@ -730,6 +759,7 @@ class RailExportApp(tk.Tk):
         self.busy = busy
         self.btn_export.set_enabled(not busy)
         self.btn_archive.set_enabled(not busy)
+        self.btn_sync_db.set_enabled(not busy)
         if busy:
             self.progress.start(12)
             if status_msg:
@@ -781,9 +811,10 @@ class RailExportApp(tk.Tk):
             messagebox.showwarning("参数不完整", "请填写完整的出发与到达范围/车站。")
             return
 
+        sync_db = self.sync_db_var.get()
         self._set_busy(True, f"正在导出 ({mode} | {', '.join(dates)} | {origin} → {dest}) …")
         self._append_log(
-            f"\n=== 开始导出: mode={mode}, dates={dates}, origin={origin}, dest={dest}, kind={kind}, offline={offline}, tag={tag or 'auto'} ===\n"
+            f"\n=== 开始导出: mode={mode}, dates={dates}, origin={origin}, dest={dest}, kind={kind}, offline={offline}, tag={tag or 'auto'}, sync_db={sync_db} ===\n"
         )
 
         def worker():
@@ -806,9 +837,30 @@ class RailExportApp(tk.Tk):
                         out_path = rail_export.export(args)
                         if out_path:
                             outputs.append(str(out_path))
+                    if sync_db:
+                        print("--- 正在同步写入本地 DuckDB 数据库 ---", flush=True)
+                        db_file, _ = build_hsr_db.ingest_dates(dates, tag=tag, offline=True)
+                        print(f"[数据库] 已同步至: {db_file}", flush=True)
                 self.q.put(("export_ok", outputs))
             except Exception as exc:
                 self.q.put(("error", f"导出失败: {exc}"))
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _start_sync_db(self) -> None:
+        if self.busy:
+            return
+        self._set_busy(True, "正在将本地全部已校验 GTFS 归档增量同步至 DuckDB 数据库 …")
+        self._append_log("\n=== 开始增量同步本地 DuckDB 数据库 ===\n")
+
+        def worker():
+            w = QueueWriter(self.q)
+            try:
+                with contextlib.redirect_stdout(w), contextlib.redirect_stderr(w):
+                    db_file, added, skipped = build_hsr_db.sync_all_archives(fill_gaps=False)
+                self.q.put(("db_sync_ok", (str(db_file), added, skipped)))
+            except Exception as exc:
+                self.q.put(("error", f"数据库同步失败: {exc}"))
 
         threading.Thread(target=worker, daemon=True).start()
 
@@ -859,6 +911,14 @@ class RailExportApp(tk.Tk):
                     self._set_busy(False)
                     self._append_log(f"[成功] 最新归档 {payload} 已校验入库。\n")
                     messagebox.showinfo("归档完成", f"已完成最新免费 GTFS 归档与校验：\n{payload}")
+                elif kind == "db_sync_ok":
+                    self._set_busy(False)
+                    db_file, added, skipped = payload
+                    self._append_log(f"[成功] 本地 DuckDB 已更新: {db_file} (新增 {added} 天, 跳过 {skipped} 天)\n")
+                    messagebox.showinfo(
+                        "数据库同步完成",
+                        f"本地 DuckDB 数据库已完成增量同步：\n{db_file}\n\n新增/更新：{added} 天\n已存在跳过：{skipped} 天",
+                    )
                 elif kind == "error":
                     self._set_busy(False)
                     self._append_log(f"[错误] {payload}\n")
