@@ -383,6 +383,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build / incrementally update China HSR DuckDB database")
     parser.add_argument("--db", default=str(DEFAULT_DB), help="Path to DuckDB file")
     parser.add_argument("--extra-dates", default="", help="Comma-separated extra dates (YYYY-MM-DD) to ingest from latest archive")
+    parser.add_argument("--fill-gaps", action="store_true", help="Auto-fill missing dates using nearest archive containing that date's calendar")
     parser.add_argument("--force", action="store_true", help="Force re-ingest existing dates")
     args = parser.parse_args()
 
@@ -409,6 +410,39 @@ def main() -> int:
         by_day[rel_day] = (tag, zpath)
 
     jobs: list[tuple[dt.date, str, Path]] = [(d, t, p) for d, (t, p) in sorted(by_day.items())]
+    scheduled_days = set(by_day.keys())
+
+    if args.fill_gaps and archives:
+        # Scan calendar_dates.txt across all local archives to find every coverable date
+        cover_map: dict[dt.date, list[tuple[dt.date, str, Path]]] = {}
+        for tag, zpath in sorted(archives):
+            rel_day = dt.date.fromisoformat(tag[5:13])
+            try:
+                with zipfile.ZipFile(zpath) as zf:
+                    if "calendar_dates.txt" not in zf.namelist():
+                        continue
+                    raw_cal = zf.read("calendar_dates.txt").decode("utf-8-sig", errors="replace")
+                seen_days = {
+                    line.split(",")[1].strip()
+                    for line in raw_cal.splitlines()[1:]
+                    if len(line.split(",")) >= 3 and line.split(",")[2].strip() == "1"
+                }
+                for ds in seen_days:
+                    if len(ds) == 8 and ds.isdigit():
+                        d_obj = dt.date.fromisoformat(f"{ds[:4]}-{ds[4:6]}-{ds[6:8]}")
+                        cover_map.setdefault(d_obj, []).append((rel_day, tag, zpath))
+            except Exception:
+                continue
+
+        for d_obj, candidates in sorted(cover_map.items()):
+            if d_obj in scheduled_days:
+                continue
+            # Prefer nearest release on or before target day; otherwise nearest overall
+            candidates.sort(key=lambda c: (abs((c[0] - d_obj).days), c[0] > d_obj, c[1]))
+            best_rel, best_tag, best_path = candidates[0]
+            jobs.append((d_obj, best_tag, best_path))
+            scheduled_days.add(d_obj)
+        jobs.sort(key=lambda x: x[0])
 
     if args.extra_dates.strip() and archives:
         latest_tag, latest_path = sorted(archives)[-1]
@@ -417,8 +451,9 @@ def main() -> int:
             if not raw:
                 continue
             d = dt.date.fromisoformat(raw)
-            if d not in by_day:
+            if d not in scheduled_days:
                 jobs.append((d, latest_tag, latest_path))
+                scheduled_days.add(d)
 
     print(f"目标数据库: {db_path} | 待处理日期: {len(jobs)} 天 | 坐标参考站数: {len(coords)}", flush=True)
     t_all = time.time()
