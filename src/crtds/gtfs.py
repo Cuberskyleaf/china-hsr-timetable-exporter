@@ -35,12 +35,14 @@ def tables(content):
     result = {}
     with zipfile.ZipFile(io.BytesIO(content)) as archive:
         for member in archive.infolist():
-            if member.file_size > 250_000_000:
-                raise ValueError("GTFS member exceeds offline adapter size limit")
             name = member.filename
             if name != Path(name).name:
                 raise ValueError("GTFS members must be at root; nested paths refused")
-            if name.endswith(".txt") and name != "shapes.txt":
+            if name == "shapes.txt":
+                continue
+            if member.file_size > 250_000_000:
+                raise ValueError("GTFS member exceeds offline adapter size limit")
+            if name.endswith(".txt"):
                 reader = csv.DictReader(io.StringIO(archive.read(name).decode("utf-8-sig")))
                 result[name] = list(reader)
     for required in ("stops.txt", "trips.txt", "stop_times.txt", "agency.txt"):
